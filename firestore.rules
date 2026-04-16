@@ -1,0 +1,189 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Fields:
+//   - uid: string (required)
+//   - email: string (required, email format)
+//   - displayName: string
+//   - photoURL: string
+//   - role: string (required, enum: patient, doctor, admin)
+//   - bloodType: string
+//   - allergies: list of strings
+//   - emergencyContact: string
+//   - createdAt: timestamp
+//
+// Collection: doctors
+// Fields:
+//   - uid: string (required)
+//   - displayName: string (required)
+//   - specialty: string (required)
+//   - bio: string
+//   - rating: number
+//   - reviewsCount: number
+//   - availability: map
+//   - photoURL: string
+//
+// Collection: medicalRecords
+// Fields:
+//   - patientUid: string (required)
+//   - doctorUid: string
+//   - type: string (required, enum: prescription, lab-result, diagnosis, note, vitals)
+//   - title: string (required)
+//   - description: string
+//   - vitals: map (heartRate, bloodPressure, temperature, oxygenLevel)
+//   - date: timestamp (required)
+//   - attachments: list of strings
+//
+// Collection: dailyCheckIns
+// Fields:
+//   - patientUid: string (required)
+//   - feeling: string (required, enum: good, okay, unwell, very-bad)
+//   - painLevel: number (required, 0-10)
+//   - symptoms: list of strings
+//   - notes: string
+//   - createdAt: timestamp (required)
+//
+// Collection: chats
+// Fields:
+//   - participants: list of strings (required, UIDs)
+//   - lastMessage: string
+//   - lastMessageAt: timestamp
+//
+// Collection: chats/{chatId}/messages
+// Fields:
+//   - senderUid: string (required)
+//   - text: string (required)
+//   - createdAt: timestamp (required)
+//   - type: string (enum: text, image, video-call-request)
+//
+// Collection: emergencyAlerts
+// Fields:
+//   - patientUid: string (required)
+//   - type: string (required, enum: accident, pregnancy, mental-health, other)
+//   - location: map
+//   - status: string (required, enum: pending, dispatched, arrived, resolved)
+//   - createdAt: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "amirema801@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isParticipant(participants) {
+      return isAuthenticated() && request.auth.uid in participants;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isDoctor() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.role in ['patient', 'doctor', 'admin'];
+    }
+
+    function isValidMedicalRecord(data) {
+      return data.keys().hasAll(['patientUid', 'type', 'title', 'date']) &&
+             data.patientUid is string &&
+             data.type in ['prescription', 'lab-result', 'diagnosis', 'note', 'vitals'] &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200;
+    }
+
+    function isValidDailyCheckIn(data) {
+      return data.keys().hasAll(['patientUid', 'feeling', 'painLevel', 'createdAt']) &&
+             data.patientUid == request.auth.uid &&
+             data.feeling in ['good', 'okay', 'unwell', 'very-bad'] &&
+             data.painLevel is number && data.painLevel >= 0 && data.painLevel <= 10;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['senderUid', 'text', 'createdAt']) &&
+             data.senderUid == request.auth.uid &&
+             data.text is string && data.text.size() < 5000;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated(); // Allow all authenticated users to read profiles for chat/search
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    request.resource.data.role == resource.data.role; // Role is immutable for users
+      allow delete: if isAdmin();
+    }
+
+    match /doctors/{userId} {
+      allow read: if true; // Publicly readable for search
+      allow write: if isAdmin() || isOwner(userId);
+    }
+
+    match /medicalRecords/{recordId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.patientUid || isDoctor() || isAdmin());
+      allow create: if (isDoctor() || isAdmin()) && isValidMedicalRecord(request.resource.data);
+      allow update: if (isDoctor() || isAdmin()) && isValidMedicalRecord(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /dailyCheckIns/{checkInId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.patientUid || isDoctor() || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.patientUid && isValidDailyCheckIn(request.resource.data);
+      allow update: if isOwner(resource.data.patientUid) && isValidDailyCheckIn(request.resource.data);
+      allow delete: if isOwner(resource.data.patientUid) || isAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow read: if isParticipant(resource.data.participants);
+      allow create: if isAuthenticated() && isParticipant(request.resource.data.participants);
+      allow update: if isParticipant(resource.data.participants);
+      
+      match /messages/{messageId} {
+        allow read: if isParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data.participants);
+        allow create: if isParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data.participants) && isValidMessage(request.resource.data);
+      }
+    }
+
+    match /emergencyAlerts/{alertId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.patientUid || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.patientUid;
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.patientUid || isAdmin());
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

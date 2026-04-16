@@ -1,0 +1,89 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  /* Custom medical theme colors */
+  --color-bg: #F0F4F8;
+  --color-primary: #007AFF;
+  --color-primary-light: #E1EFFF;
+  --color-accent: #10B981;
+  --color-emergency: #FF3B30;
+  --color-text: #1A1C1E;
+  --color-text-muted: #6B7280;
+  --color-card: #FFFFFF;
+  --color-border: #E5E7EB;
+}
+
+@layer base {
+  body {
+    @apply font-sans bg-bg text-text antialiased selection:bg-blue-100 selection:text-blue-900;
+  }
+}
+
+/* Custom utility components */
+@layer components {
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-sm rounded-3xl transition-all duration-300;
+  }
+
+  .action-tile {
+    @apply bg-white border border-slate-100 p-6 rounded-3xl hover:border-blue-200 hover:shadow-xl hover:shadow-blue-500/5 transition-all duration-300;
+  }
+
+  .panel {
+    @apply bg-card border border-border rounded-[28px] overflow-hidden shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)];
+  }
+
+  .panel-header {
+    @apply p-5 border-b border-border flex justify-between items-center;
+  }
+
+  .panel-title {
+    @apply text-[14px] font-bold uppercase tracking-[0.5px] text-text-muted;
+  }
+
+  .action-btn-theme {
+    @apply bg-bg border border-border p-4 rounded-[16px] text-center text-[13px] font-semibold transition-colors hover:bg-slate-100;
+  }
+
+  .ai-hint-theme {
+    @apply bg-primary-light p-3 rounded-[16px] text-[12px] leading-relaxed text-primary border-l-4 border-primary;
+  }
+
+  .emergency-option-theme {
+    @apply border-2 border-border rounded-[24px] p-6 text-center flex flex-col items-center justify-center transition-all;
+  }
+
+  .emergency-option-theme.active {
+    @apply border-emergency bg-emergency text-white;
+  }
+
+  .record-content-theme {
+    @apply bg-bg p-3 rounded-[12px] w-full;
+  }
+
+  .mobile-container {
+    @apply max-w-md mx-auto min-h-screen bg-bg relative overflow-hidden lg:max-w-none lg:grid lg:grid-cols-[320px_1fr_320px] lg:gap-6 lg:p-6 lg:h-screen;
+  }
+}
+
+/* Gradients and special effects */
+.medical-gradient {
+  background: radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 40%),
+              radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+}
+
+.user-card-gradient {
+  background: linear-gradient(135deg, #007AFF, #0056B3);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

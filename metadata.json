@@ -1,0 +1,6 @@
+{
+  "name": "MedLink",
+  "description": "A modern, unified healthcare platform providing smart health hub, integrated emergency response, AI-powered symptom checking, and seamless doctor-patient communication.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["AI Assistant", "Real-time Chat", "Emergency Response", "Medical Records"]
+}

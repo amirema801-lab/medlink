@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Patient user profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["patient", "doctor", "admin"] },
+        "bloodType": { "type": "string" },
+        "allergies": { "type": "array", "items": { "type": "string" } },
+        "emergencyContact": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Doctor": {
+      "title": "Doctor",
+      "description": "Healthcare professional profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "specialty": { "type": "string" },
+        "bio": { "type": "string" },
+        "rating": { "type": "number" },
+        "reviewsCount": { "type": "integer" },
+        "availability": { "type": "object" },
+        "photoURL": { "type": "string" }
+      },
+      "required": ["uid", "displayName", "specialty"]
+    },
+    "MedicalRecord": {
+      "title": "Medical Record",
+      "description": "Patient medical history entry recorded by doctors",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "doctorUid": { "type": "string" },
+        "type": { "type": "string", "enum": ["prescription", "lab-result", "diagnosis", "note", "vitals"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "vitals": {
+          "type": "object",
+          "properties": {
+            "heartRate": { "type": "number" },
+            "bloodPressure": { "type": "string" },
+            "temperature": { "type": "number" },
+            "oxygenLevel": { "type": "number" }
+          }
+        },
+        "date": { "type": "string", "format": "date-time" },
+        "attachments": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["patientUid", "type", "title", "date"]
+    },
+    "DailyCheckIn": {
+      "title": "Daily Check-In",
+      "description": "Patient self-reported health status",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "feeling": { "type": "string", "enum": ["good", "okay", "unwell", "very-bad"] },
+        "painLevel": { "type": "number" },
+        "symptoms": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "feeling", "painLevel", "createdAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "Conversation between patient and doctor",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "lastMessage": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participants"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Single message in a chat",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["text", "image", "video-call-request"] }
+      },
+      "required": ["senderUid", "text", "createdAt"]
+    },
+    "EmergencyAlert": {
+      "title": "Emergency Alert",
+      "description": "Active emergency request",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "type": { "type": "string", "enum": ["accident", "pregnancy", "mental-health", "other"] },
+        "location": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending", "dispatched", "arrived", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "type", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User profiles" },
+    "/doctors/{uid}": { "schema": "Doctor", "description": "Doctor profiles" },
+    "/medicalRecords/{recordId}": { "schema": "MedicalRecord", "description": "Medical history entries" },
+    "/dailyCheckIns/{checkInId}": { "schema": "DailyCheckIn", "description": "Patient daily health check-ins" },
+    "/chats/{chatId}": { "schema": "Chat", "description": "Chat sessions" },
+    "/chats/{chatId}/messages/{messageId}": { "schema": "Message", "description": "Messages within a chat" },
+    "/emergencyAlerts/{alertId}": { "schema": "EmergencyAlert", "description": "Emergency requests" }
+  }
+}
